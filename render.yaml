@@ -2,7 +2,7 @@ databases:
   - name: yaygenda-db
     databaseName: yaygenda
     user: yaygenda
-    plan: 0.1c-256mb
+    plan: free
     region: singapore
     ipAllowList: []
 
@@ -12,14 +12,10 @@ services:
     runtime: python
     rootDir: backend
     region: singapore
-    plan: 0.5c-512mb
+    plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
-    disk:
-      name: yaygenda-uploads
-      mountPath: /var/data
-      sizeGB: 5
     envVars:
       - key: SHADISYNC_ENV
         value: production
@@ -30,24 +26,14 @@ services:
           name: yaygenda-db
           property: connectionString
       - key: SHADISYNC_ORIGINS
-        value: https://yaygenda.com,https://www.yaygenda.com
+        sync: false
       - key: SHADISYNC_ALLOWED_HOSTS
-        value: api.yaygenda.com,yaygenda-api.onrender.com
+        value: yaygenda-api.onrender.com
       - key: SHADISYNC_COOKIE_SAMESITE
         value: lax
       - key: SHADISYNC_ENFORCE_HTTPS
         value: "true"
-      - key: SHADISYNC_UPLOAD_DIR
-        value: /var/data/uploads
-      - key: SHADISYNC_CHAT_UPLOAD_DIR
-        value: /var/data/private_chat_uploads
       - key: SHADISYNC_ADMIN_EMAIL
         sync: false
       - key: SHADISYNC_ADMIN_PASSWORD
-        sync: false
-      - key: SHADISYNC_TWILIO_ACCOUNT_SID
-        sync: false
-      - key: SHADISYNC_TWILIO_AUTH_TOKEN
-        sync: false
-      - key: SHADISYNC_TWILIO_VERIFY_SERVICE_SID
         sync: false

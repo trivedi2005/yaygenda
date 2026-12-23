@@ -967,8 +967,10 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
+    const authCheckTimeout = window.setTimeout(() => controller.abort(), 8000);
     localStorage.removeItem("shadisync-auth");
-    request("/api/auth/me").then((user) => {
+    request("/api/auth/me", { signal: controller.signal }).then((user) => {
       if (active) {
         setAuth({ user });
         setAuthError("");
@@ -978,9 +980,10 @@ export default function App() {
       setAuth(null);
       if (error.status !== 401) setAuthError("Unable to verify your session. Check that the Yaygenda API is running, then try again.");
     }).finally(() => {
+      window.clearTimeout(authCheckTimeout);
       if (active) setAuthReady(true);
     });
-    return () => { active = false; };
+    return () => { active = false; window.clearTimeout(authCheckTimeout); controller.abort(); };
   }, []);
   useEffect(() => {
     function syncAuthMode() {

@@ -77,16 +77,13 @@ python -m pytest
 
 The production frontend build includes a web manifest and service worker so the app can be installed from a supported browser. The service worker caches the app shell and static assets; account data and live features still require the API to be reachable.
 
-## Hosting and `yaygenda.com`
+## Free public demo hosting
 
-The deployment configuration targets Vercel for the static React frontend and Render for FastAPI, PostgreSQL, and persistent upload storage:
+The deployment configuration is for a temporary, no-charge demo: Vercel Hobby hosts the frontend and Render Free hosts the API and PostgreSQL. It is not suitable for real customer data. Render Free services can sleep, the free PostgreSQL database expires after 30 days and has no backups, and uploads on the API filesystem are lost on restarts or redeploys. The blueprint has no persistent disk and creates no paid Render plan; review the provider's current limits before applying it.
 
-- `frontend/vercel.json` configures the SPA fallback and basic security headers. Set the Vercel project root to `frontend` and add `VITE_API_URL=https://api.yaygenda.com`.
-- `render.yaml` provisions a private Render PostgreSQL database and a FastAPI service in Singapore. The service uses a persistent disk for vendor galleries and private chat media; database records are not stored in Vercel.
-- Render environment prompts are intentionally left for the owner: set the admin email/password and Twilio Verify credentials in the dashboard. Never commit secrets or send them in chat.
-- The database IP allowlist is empty, allowing only internal Render connections. The API allows browser origins only from `https://yaygenda.com` and `https://www.yaygenda.com`, and enforces HTTPS and trusted hosts.
+For a demo URL, first import the repository into Vercel with `frontend` as the project root and let it generate a `*.vercel.app` URL. Then create Render services from `render.yaml`, setting `SHADISYNC_ORIGINS` to that exact Vercel origin and entering a test admin email/password in the dashboard. After Render deploys, set Vercel's `VITE_API_URL` to the Render API URL and redeploy. Do not configure a custom domain until it has been registered. Keep all provider credentials in their dashboards, never in source control.
 
-To publish, first register the domain and push this project to a Git provider, then connect the repository to Vercel and Render. Add `yaygenda.com` and `www.yaygenda.com` to the Vercel project, and add `api.yaygenda.com` to the Render API service. Apply the DNS records shown by each provider's dashboard; wait for domain verification and TLS certificates before testing sign-up and recovery. The Render blueprint creates billable database, compute, and disk resources, so review current pricing before deploying. Configure and test backups for both PostgreSQL and uploaded files before accepting real customer data.
+Phone-based registration and password recovery require Twilio Verify credentials; without them, those flows return a service-configuration error. Configure Twilio only if you accept its separate messaging costs. Do not invite customers or vendors to use this free demo, and do not enter real personal data. Before upgrading to paid hosting, migrate and verify the database and uploaded files; the free database has no backups and expires after 30 days.
 
 ## MVP notes
 
