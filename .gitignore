@@ -1,0 +1,17 @@
+backend/.venv/
+backend/__pycache__/
+backend/*.py[cod]
+backend/shadisync.db
+backend/shadisync.db-shm
+backend/shadisync.db-wal
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/private_chat_uploads/
+frontend/node_modules/
+frontend/dist/
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example

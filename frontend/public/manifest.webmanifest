@@ -1,0 +1,18 @@
+{
+  "name": "Yaygenda — Event Planning",
+  "short_name": "Yaygenda",
+  "description": "Plan birthdays, weddings, and every celebration.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff7f1",
+  "theme_color": "#fff7f1",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
