@@ -21,7 +21,7 @@ from starlette.middleware.httpsredirect import HTTPSRedirectMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from auth import APP_ENV, SECRET_KEY, TOKEN_MINUTES, create_access_token, hash_password, user_from_token, verify_password
-from models import AuthAttempt, Base, Budget, ChatMessage, Inquiry, PendingRegistration, PhoneOtpRequest, Shortlist, User, Vendor, utc_now
+from models import AuthAttempt, Base, Budget, ChatMessage, Inquiry, PhoneOtpRequest, Shortlist, User, Vendor, utc_now
 from phone_verification import (
     PhoneVerificationError,
     PhoneVerificationNotConfigured,
@@ -43,7 +43,6 @@ from schemas import (
     PhoneChangeStartIn,
     PhoneChangeVerifyIn,
     RegisterIn,
-    RegistrationVerifyIn,
     VendorIn,
 )
 from seed import bootstrap_admin
@@ -415,73 +414,30 @@ def health():
     return {"status": "ok"}
 
 
-@app.post("/api/auth/register", status_code=202)
-def register(payload: RegisterIn, request: Request, db: Session = Depends(get_db)):
+@app.post("/api/auth/register", status_code=201)
+def register(payload: RegisterIn, response: Response, db: Session = Depends(get_db)):
     role = payload.role.lower()
     if role not in ("customer", "vendor"):
         raise HTTPException(status_code=422, detail="Choose a customer or vendor account")
     email = payload.email.strip().lower()
     if db.scalar(select(User.id).where(User.email == email)):
         raise HTTPException(status_code=409, detail="An account with this email already exists")
-    if db.scalar(select(User.id).where(User.phone == payload.phone)):
+    if payload.phone and db.scalar(select(User.id).where(User.phone == payload.phone)):
         raise HTTPException(status_code=409, detail="This mobile number is already linked to an account")
 
-    now = utc_now()
-    db.execute(delete(PendingRegistration).where(PendingRegistration.expires_at <= now))
-    pending = db.scalar(select(PendingRegistration).where(PendingRegistration.email == email))
-    reserve_phone_otp_request(db, payload.phone, "registration", request_ip(request))
-    if pending is None:
-        pending = PendingRegistration(
-            name=payload.name.strip(),
-            email=email,
-            password_hash=hash_password(payload.password),
-            role=role,
-            phone=payload.phone,
-            expires_at=now + timedelta(minutes=10),
-        )
-        db.add(pending)
-    else:
-        pending.name = payload.name.strip()
-        pending.password_hash = hash_password(payload.password)
-        pending.role = role
-        pending.phone = payload.phone
-        pending.expires_at = now + timedelta(minutes=10)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(status_code=409, detail="An account with this email already exists")
-    send_phone_otp(payload.phone)
-    return {"message": "A verification code has been sent to your mobile number."}
-
-
-@app.post("/api/auth/register/verify")
-def verify_registration(payload: RegistrationVerifyIn, response: Response, db: Session = Depends(get_db)):
-    email = payload.email.strip().lower()
-    pending = db.scalar(select(PendingRegistration).where(PendingRegistration.email == email))
-    now = utc_now()
-    if pending is None or pending.expires_at <= now:
-        if pending is not None:
-            db.delete(pending)
-            db.commit()
-        raise HTTPException(status_code=400, detail="The verification code is invalid or expired.")
-    if not verify_phone_otp(pending.phone, payload.code):
-        raise HTTPException(status_code=400, detail="The verification code is invalid or expired.")
     user = User(
-        name=pending.name,
-        email=pending.email,
-        password_hash=pending.password_hash,
-        role=pending.role,
-        phone=pending.phone,
-        phone_verified_at=now,
+        name=payload.name.strip(),
+        email=email,
+        password_hash=hash_password(payload.password),
+        role=role,
+        phone=payload.phone,
     )
     db.add(user)
-    db.delete(pending)
     try:
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=409, detail="The email or mobile number is already linked to an account")
+        raise HTTPException(status_code=409, detail="An account with this email or mobile number already exists")
     db.refresh(user)
     set_session_cookie(response, user)
     return {"user": user_payload(user)}

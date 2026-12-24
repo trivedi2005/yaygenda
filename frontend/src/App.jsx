@@ -60,9 +60,8 @@ function Login({ onLogin, initialMode, onNavigate, initialError = "" }) {
   const [signup, setSignup] = useState(initialMode === "register");
   const [role, setRole] = useState("customer");
   const [forgot, setForgot] = useState(false);
-  const [registrationCodeSent, setRegistrationCodeSent] = useState(false);
   const [resetCodeSent, setResetCodeSent] = useState(false);
-  const [form, setForm] = useState({ name: "", email: "", password: "", phone: "" });
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [code, setCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [error, setError] = useState("");
@@ -78,18 +77,11 @@ function Login({ onLogin, initialMode, onNavigate, initialError = "" }) {
     setBusy(true);
     try {
       if (signup) {
-        const result = await request(
-          registrationCodeSent ? "/api/auth/register/verify" : "/api/auth/register",
-          {
-            method: "POST",
-            body: JSON.stringify(registrationCodeSent ? { email: form.email, code } : { ...form, role }),
-          },
-        );
-        if (registrationCodeSent) onLogin(result);
-        else {
-          setRegistrationCodeSent(true);
-          setInfo(result.message);
-        }
+        const result = await request("/api/auth/register", {
+          method: "POST",
+          body: JSON.stringify({ ...form, role }),
+        });
+        onLogin(result);
       } else if (forgot) {
         if (!resetCodeSent) {
           const result = await request("/api/auth/password-reset/start", {
@@ -128,15 +120,10 @@ function Login({ onLogin, initialMode, onNavigate, initialError = "" }) {
     setInfo("");
     setBusy(true);
     try {
-      const result = signup
-        ? await request("/api/auth/register", {
-          method: "POST",
-          body: JSON.stringify({ ...form, role }),
-        })
-        : await request("/api/auth/password-reset/start", {
-          method: "POST",
-          body: JSON.stringify({ email: form.email }),
-        });
+      const result = await request("/api/auth/password-reset/start", {
+        method: "POST",
+        body: JSON.stringify({ email: form.email }),
+      });
       setInfo(result.message);
     } catch (err) {
       setError(err.message);
@@ -148,7 +135,6 @@ function Login({ onLogin, initialMode, onNavigate, initialError = "" }) {
   function changeMode(registering) {
     setSignup(registering);
     setForgot(false);
-    setRegistrationCodeSent(false);
     setResetCodeSent(false);
     setCode("");
     setNewPassword("");
@@ -164,7 +150,7 @@ function Login({ onLogin, initialMode, onNavigate, initialError = "" }) {
     setError("");
     setInfo("");
   }
-  const codeSent = signup ? registrationCodeSent : resetCodeSent;
+  const codeSent = resetCodeSent;
   return (
     <main className="login-layout">
       <section className="login-story">
@@ -181,25 +167,24 @@ function Login({ onLogin, initialMode, onNavigate, initialError = "" }) {
       <section className="login-panel">
         <div className="login-form-wrap">
           {!forgot && <div className="auth-page-tabs"><button className={!signup ? "selected" : ""} onClick={() => changeMode(false)}>Log in</button><button className={signup ? "selected" : ""} onClick={() => changeMode(true)}>Register</button></div>}
-          <span className="eyebrow">{forgot ? "ACCOUNT RECOVERY" : signup ? "JOIN YOUR EVENT COMMUNITY" : "WELCOME TO EVENTSYNC"}</span>
-          <h2>{forgot ? "Reset your password" : signup ? registrationCodeSent ? "Verify your mobile" : "Start your story" : "Let’s get planning"}</h2>
+          <span className="eyebrow">{forgot ? "ACCOUNT RECOVERY" : signup ? "JOIN YOUR EVENT COMMUNITY" : "WELCOME TO YAYGENDA"}</span>
+          <h2>{forgot ? "Reset your password" : signup ? "Start your story" : "Let’s get planning"}</h2>
           <p className="muted">{forgot
             ? resetCodeSent ? "Enter the code sent to your verified mobile and choose a new password." : "We’ll send a one-time code to the verified mobile linked to your account."
             : signup
-              ? registrationCodeSent ? "Enter the code we sent to finish creating your account." : "Choose your account type and we’ll set up the right workspace for you."
+              ? "Create an account without SMS verification, then choose the workspace that fits you."
               : "Sign in and pick up right where you left off."}</p>
-          {signup && !registrationCodeSent && <><div className="role-picker"><button type="button" className={role === "customer" ? "selected" : ""} onClick={() => setRole("customer")}><Heart size={14} /> Event planner</button><button type="button" className={role === "vendor" ? "selected" : ""} onClick={() => setRole("vendor")}><Sparkles size={14} /> Event vendor</button></div><div className="role-benefit"><span>{role === "customer" ? <Heart size={16} /> : <Sparkles size={16} />}</span><div><strong>{role === "customer" ? "Your planning workspace" : "Your vendor business portal"}</strong><small>{role === "customer" ? "Plan celebrations, compare event vendors, track your budget, and keep every conversation together." : "Create your business profile, upload a gallery, manage dates, and respond to client enquiries."}</small></div></div></>}
+          {signup && <><div className="role-picker"><button type="button" className={role === "customer" ? "selected" : ""} onClick={() => setRole("customer")}><Heart size={14} /> Event planner</button><button type="button" className={role === "vendor" ? "selected" : ""} onClick={() => setRole("vendor")}><Sparkles size={14} /> Event vendor</button></div><div className="role-benefit"><span>{role === "customer" ? <Heart size={16} /> : <Sparkles size={16} />}</span><div><strong>{role === "customer" ? "Your planning workspace" : "Your vendor business portal"}</strong><small>{role === "customer" ? "Plan celebrations, compare event vendors, track your budget, and keep every conversation together." : "Create your business profile, upload a gallery, manage dates, and respond to client enquiries."}</small></div></div></>}
           <form onSubmit={submit} className="login-form">
-            {signup && !registrationCodeSent && <Field label="Your name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Your name" />}
-            <Field label="Email address" type="email" required value={form.email} disabled={signup && registrationCodeSent} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="you@example.com" />
-            {signup && !registrationCodeSent && <Field label="Mobile number" type="tel" required pattern="^\+[1-9]\d{7,14}$" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+919876543210" />}
-            {!forgot && (!signup || !registrationCodeSent) && <Field label="Password" type="password" required minLength={signup ? 12 : 8} value={form.password} disabled={signup && registrationCodeSent} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder={signup ? "At least 12 characters" : "Your password"} />}
+            {signup && <Field label="Your name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Your name" />}
+            <Field label="Email address" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="you@example.com" />
+            {!forgot && <Field label="Password" type="password" required minLength={signup ? 12 : 8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder={signup ? "At least 12 characters" : "Your password"} />}
             {codeSent && <Field label="Verification code" type="text" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{4,10}" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Enter the code" />}
             {forgot && resetCodeSent && <Field label="New password" type="password" required minLength={12} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="At least 12 characters" />}
             {error && <div className="form-error" role="alert">{error}</div>}
             {info && <div className="form-success" role="status">{info}</div>}
             {!signup && !forgot && <button className="auth-inline-action" type="button" onClick={startRecovery}>Forgot password?</button>}
-            <button className="btn btn-primary btn-wide" disabled={busy}>{busy ? "One moment..." : forgot ? resetCodeSent ? "Reset password" : "Send reset code" : signup ? registrationCodeSent ? "Verify and create account" : "Send verification code" : "Sign in"} <ArrowRight size={17} /></button>
+            <button className="btn btn-primary btn-wide" disabled={busy}>{busy ? "One moment..." : forgot ? resetCodeSent ? "Reset password" : "Send reset code" : signup ? "Create account" : "Sign in"} <ArrowRight size={17} /></button>
           </form>
           {codeSent && <button className="auth-inline-action auth-resend" type="button" disabled={busy} onClick={resendCode}>Resend code</button>}
           <div className="switch-auth">{forgot
@@ -229,8 +214,8 @@ function Sidebar({ user, page, setPage, onLogout }) {
   </aside>;
 }
 
-function Topbar({ title, user, onAccount }) {
-  return <header className="topbar"><div><div className="breadcrumb">MY WORKSPACE <span>/</span> {title.toUpperCase()}</div><h1>{title}</h1></div><div className="topbar-actions"><div className="today-chip"><CalendarDays size={15} /> Let’s plan something lovely</div><button className="icon-button notification-button" aria-label="Notifications"><Bell size={18} /><i /></button><button className="profile-avatar top-avatar top-avatar-button" aria-label={`Account security for ${user.name}`} title="Account security" onClick={onAccount}>{user.name?.slice(0, 1).toUpperCase()}</button></div></header>;
+function Topbar({ title, user, onAccount, onLogout }) {
+  return <header className="topbar"><div><div className="breadcrumb">MY WORKSPACE <span>/</span> {title.toUpperCase()}</div><h1>{title}</h1></div><div className="topbar-actions"><div className="today-chip"><CalendarDays size={15} /> Let’s plan something lovely</div><button className="icon-button notification-button" aria-label="Notifications"><Bell size={18} /><i /></button><button className="icon-button mobile-logout" aria-label="Sign out" title="Sign out" onClick={onLogout}><LogOut size={18} /></button><button className="profile-avatar top-avatar top-avatar-button" aria-label={`Account security for ${user.name}`} title="Account security" onClick={onAccount}>{user.name?.slice(0, 1).toUpperCase()}</button></div></header>;
 }
 
 function StatCard({ label, value, note, icon: Icon, tone = "rose" }) {
@@ -1048,7 +1033,7 @@ export default function App() {
     content = <AdminPage token={token} onNotice={notice} />;
   }
   if (activePage === "account") content = <AccountSecurity token={token} user={user} onUserUpdate={(nextUser) => setAuth((current) => ({ ...current, user: nextUser }))} onLogout={logout} />;
-  return <div className="app-shell"><Sidebar user={user} page={activePage} setPage={setPage} onLogout={logout} /><main className="main-area"><Topbar title={pageTitle} user={user} onAccount={() => setPage("account")} /><div className="scroll-area">{content}</div></main>
+  return <div className="app-shell"><Sidebar user={user} page={activePage} setPage={setPage} onLogout={logout} /><main className="main-area"><Topbar title={pageTitle} user={user} onAccount={() => setPage("account")} onLogout={logout} /><div className="scroll-area">{content}</div></main>
     {toastMessage && <div className="toast"><span className="toast-check"><Check size={14} /></span>{toastMessage}<button onClick={() => setToastMessage("")}><X size={15} /></button></div>}
     {chatInquiry && <ChatPanel token={token} user={user} inquiry={chatInquiry} onClose={() => setChatInquiry(null)} />}
   </div>;

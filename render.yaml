@@ -30,7 +30,7 @@ services:
       - key: SHADISYNC_ALLOWED_HOSTS
         value: yaygenda-api.onrender.com
       - key: SHADISYNC_COOKIE_SAMESITE
-        value: lax
+        value: none
       - key: SHADISYNC_ENFORCE_HTTPS
         value: "true"
       - key: SHADISYNC_ADMIN_EMAIL

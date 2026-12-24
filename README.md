@@ -44,12 +44,12 @@ The backend defaults to a local SQLite database and allows the Vite dev origin. 
 - `SHADISYNC_DATABASE_URL`: use a different SQLAlchemy database URL.
 - `SHADISYNC_ORIGINS`: comma-separated allowed frontend origins.
 - `SHADISYNC_ALLOWED_HOSTS`: comma-separated API hostnames; required in production.
-- `SHADISYNC_COOKIE_SAMESITE`: `lax` by default; use `none` only when the frontend and API are cross-site and both use HTTPS.
+- `SHADISYNC_COOKIE_SAMESITE`: `lax` by default; use `none` when the frontend and API are cross-site and both use HTTPS. The Render blueprint sets `none` for the Vercel/Render demo.
 - `SHADISYNC_ENFORCE_HTTPS`: HTTPS redirect is enabled by default in production.
 - `VITE_API_URL`: frontend API base URL (defaults to port `8000` on the current hostname).
-- `SHADISYNC_TWILIO_ACCOUNT_SID`, `SHADISYNC_TWILIO_AUTH_TOKEN`, and `SHADISYNC_TWILIO_VERIFY_SERVICE_SID`: enable SMS verification using a Twilio Verify service. Keep these credentials in environment variables, never in source control.
+- `SHADISYNC_TWILIO_ACCOUNT_SID`, `SHADISYNC_TWILIO_AUTH_TOKEN`, and `SHADISYNC_TWILIO_VERIFY_SERVICE_SID`: optionally enable phone verification for account recovery using a Twilio Verify service. Registration does not require SMS. Keep these credentials in environment variables, never in source control.
 
-Create a Twilio Verify service with SMS enabled before configuring these values. In the backend PowerShell terminal, set them before starting FastAPI:
+To enable optional phone-based account recovery, create a Twilio Verify service with SMS enabled before configuring these values. In the backend PowerShell terminal, set them before starting FastAPI:
 
 ```powershell
 $env:SHADISYNC_TWILIO_ACCOUNT_SID = "AC..."
@@ -60,7 +60,7 @@ uvicorn main:app --reload
 
 See the [Twilio Verify API documentation](https://www.twilio.com/docs/verify/api/verification). Trial accounts can only send to recipient numbers verified with Twilio.
 
-New accounts verify an E.164 mobile number (for example, `+919876543210`) before registration completes. To enable recovery for an account created before this feature, sign in, open **Account security**, and verify a number using the current password. **Forgot password?** sends a code to the verified number; codes are checked by Twilio Verify and are never stored by Yaygenda. OTP requests are throttled per phone number. Until the Twilio variables are configured, OTP flows return an explicit service-configuration error.
+Anyone can register with a name, email, password, and account type; no phone number or SMS code is required. For optional password recovery by phone, sign in, open **Account security**, and verify a number using the current password. **Forgot password?** sends a code to the verified number; codes are checked by Twilio Verify and are never stored by Yaygenda. OTP requests are throttled per phone number. Phone recovery requires the Twilio variables above; registration and sign-in do not.
 
 Vendor gallery uploads accept JPG, PNG, WebP, MP4, and WebM files up to 5 MB each. Chat attachments accept JPG, PNG, or WebP up to 5 MB.
 
@@ -81,9 +81,9 @@ The production frontend build includes a web manifest and service worker so the 
 
 The deployment configuration is for a temporary, no-charge demo: Vercel Hobby hosts the frontend and Render Free hosts the API and PostgreSQL. It is not suitable for real customer data. Render Free services can sleep, the free PostgreSQL database expires after 30 days and has no backups, and uploads on the API filesystem are lost on restarts or redeploys. The blueprint has no persistent disk and creates no paid Render plan; review the provider's current limits before applying it.
 
-For a demo URL, first import the repository into Vercel with `frontend` as the project root and let it generate a `*.vercel.app` URL. Then create Render services from `render.yaml`, setting `SHADISYNC_ORIGINS` to that exact Vercel origin and entering a test admin email/password in the dashboard. After Render deploys, set Vercel's `VITE_API_URL` to the Render API URL and redeploy. Do not configure a custom domain until it has been registered. Keep all provider credentials in their dashboards, never in source control.
+For a demo URL, first import the repository into Vercel with `frontend` as the project root and let it generate a `*.vercel.app` URL. Then create Render services from `render.yaml`, setting `SHADISYNC_ORIGINS` to that exact Vercel origin and entering a test admin email/password in the dashboard. After Render deploys, set Vercel's `VITE_API_URL` to the Render API URL and redeploy. For mobile session cookies to work across the Vercel and Render sites, keep `SHADISYNC_COOKIE_SAMESITE=none` on Render. Phone-based recovery is optional; configure all three `SHADISYNC_TWILIO_*` variables in Render only if you want to enable it. Do not configure a custom domain until it has been registered. Keep all provider credentials in their dashboards, never in source control.
 
-Phone-based registration and password recovery require Twilio Verify credentials; without them, those flows return a service-configuration error. Configure Twilio only if you accept its separate messaging costs. Do not invite customers or vendors to use this free demo, and do not enter real personal data. Before upgrading to paid hosting, migrate and verify the database and uploaded files; the free database has no backups and expires after 30 days.
+Registration and sign-in work without Twilio. Phone-based password recovery requires Twilio Verify credentials and incurs separate messaging costs. Do not invite customers or vendors to use this free demo, and do not enter real personal data. Before upgrading to paid hosting, migrate and verify the database and uploaded files; the free database has no backups and expires after 30 days.
 
 ## MVP notes
 

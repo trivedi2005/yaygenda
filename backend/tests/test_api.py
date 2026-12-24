@@ -8,7 +8,7 @@ from starlette.websockets import WebSocketDisconnect
 import main as main_module
 from auth import create_access_token, hash_password
 from main import app, get_db
-from models import Base, PendingRegistration, User, Vendor, utc_now
+from models import Base, User, Vendor, utc_now
 from seed import bootstrap_admin
 
 
@@ -387,45 +387,26 @@ def mock_phone_verification(monkeypatch, sent_numbers):
     monkeypatch.setattr(main_module, "check_verification", lambda phone, code: code == "123456")
 
 
-def test_registration_creates_account_only_after_mobile_otp(client, monkeypatch):
-    sent_numbers = []
-    mock_phone_verification(monkeypatch, sent_numbers)
+def test_registration_creates_account_without_sms_verification(client, monkeypatch):
+    for key in (
+        "SHADISYNC_TWILIO_ACCOUNT_SID",
+        "SHADISYNC_TWILIO_AUTH_TOKEN",
+        "SHADISYNC_TWILIO_VERIFY_SERVICE_SID",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr(main_module, "ensure_configured", lambda: pytest.fail("Registration must not require Twilio"))
     registration = {
         "name": "New Customer",
         "email": "new.customer@example.test",
         "password": "NewCustomer123!",
-        "phone": "+919001234567",
         "role": "customer",
     }
 
-    started = client.post("/api/auth/register", json=registration)
-    assert started.status_code == 202
-    assert sent_numbers == [registration["phone"]]
-    blocked = client.post(
-        "/api/auth/register",
-        json={**registration, "email": "another.customer@example.test"},
-    )
-    assert blocked.status_code == 429
-    with main_module.SessionLocal() as db:
-        assert len(db.scalars(select(PendingRegistration)).all()) == 1
-    assert client.post(
-        "/api/auth/login",
-        json={"email": registration["email"], "password": registration["password"]},
-    ).status_code == 401
-
-    invalid_code = client.post(
-        "/api/auth/register/verify",
-        json={"email": registration["email"], "code": "000000"},
-    )
-    assert invalid_code.status_code == 400
-
-    verified = client.post(
-        "/api/auth/register/verify",
-        json={"email": registration["email"], "code": "123456"},
-    )
-    assert verified.status_code == 200
-    assert verified.json()["user"]["phone"] == registration["phone"]
-    assert verified.json()["user"]["phone_verified"] is True
+    created = client.post("/api/auth/register", json=registration)
+    assert created.status_code == 201
+    assert created.json()["user"]["phone"] == ""
+    assert created.json()["user"]["phone_verified"] is False
+    assert client.get("/api/auth/me").json()["email"] == registration["email"]
     assert client.post(
         "/api/auth/login",
         json={"email": registration["email"], "password": registration["password"]},
@@ -520,26 +501,18 @@ def test_existing_account_can_verify_mobile_from_account_security(client, monkey
     assert verified.json()["phone_verified"] is True
 
 
-def test_otp_registration_fails_explicitly_without_provider_configuration(client, monkeypatch):
-    import phone_verification
-
-    for key in (
-        "SHADISYNC_TWILIO_ACCOUNT_SID",
-        "SHADISYNC_TWILIO_AUTH_TOKEN",
-        "SHADISYNC_TWILIO_VERIFY_SERVICE_SID",
-    ):
-        monkeypatch.delenv(key, raising=False)
-    monkeypatch.setattr(main_module, "ensure_configured", phone_verification.ensure_configured)
-
+def test_registration_works_without_provider_configuration(client, monkeypatch):
+    monkeypatch.delenv("SHADISYNC_TWILIO_ACCOUNT_SID", raising=False)
+    monkeypatch.delenv("SHADISYNC_TWILIO_AUTH_TOKEN", raising=False)
+    monkeypatch.delenv("SHADISYNC_TWILIO_VERIFY_SERVICE_SID", raising=False)
     response = client.post(
         "/api/auth/register",
         json={
             "name": "Unconfigured Customer",
             "email": "unconfigured@example.test",
             "password": "SomePassword123!",
-            "phone": "+919001234570",
             "role": "customer",
         },
     )
-    assert response.status_code == 503
-    assert "Twilio Verify environment variables" in response.json()["detail"]
+    assert response.status_code == 201
+    assert response.json()["user"]["email"] == "unconfigured@example.test"

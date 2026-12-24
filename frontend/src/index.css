@@ -20,7 +20,7 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 360px; min-height: 100vh; }
+body { margin: 0; min-width: 0; min-height: 100vh; }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .58; }
@@ -64,6 +64,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .breadcrumb span { padding: 0 5px; color: #d3c7bd; }
 .topbar h1 { margin: 6px 0 0; font-family: "Playfair Display", serif; font-weight: 600; font-size: 21px; letter-spacing: -.4px; }
 .topbar-actions { display: flex; align-items: center; gap: 16px; }
+.mobile-logout { display: none; }
 .today-chip { border: 1px solid #eedfd9; border-radius: 30px; background: #ffffff; height: 32px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; color: #80756d; font-size: 10px; }
 .today-chip svg { color: #a96365; }
 .notification-button { position: relative; }
@@ -457,11 +458,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .side-link .nav-dot { position: absolute; top: 5px; right: calc(50% - 15px); margin: 0; }
   .main-area { margin-left: 0; min-height: 100dvh; }
   .topbar { height: 73px; position: sticky; top: 0; z-index: 15; padding: 0 19px; }
+  .mobile-logout { display: grid; }
   .scroll-area { height: auto; min-height: calc(100dvh - 73px); overflow: visible; }
   .page-content { padding: 23px 19px 45px; }
   .content-grid { grid-template-columns: 1fr; }
   .tracker-panel { order: 2; }
-  .login-layout { grid-template-columns: minmax(280px,.85fr) minmax(340px,1.15fr); }
+  .login-layout { grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr); }
   .login-story-inner { padding: 27px 27px; }
   .login-panel { padding: 30px 24px; }
   .vendor-portal-grid { grid-template-columns: 1fr; }
@@ -469,7 +471,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .leads-preview { grid-column: span 2; }
 }
 @media (max-width: 560px) {
-  body { min-width: 360px; }
+  body { min-width: 0; }
   .sidebar { height: calc(64px + env(safe-area-inset-bottom)); padding: 4px 5px calc(4px + env(safe-area-inset-bottom)); }
   .app-shell { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .side-link { gap: 2px; }
@@ -553,7 +555,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .login-panel { min-height: calc(100dvh - 78px); align-items: start; padding: 24px 20px 34px; }
   .auth-page-tabs { margin-bottom: 20px; }
   .login-form { gap: 13px; margin-top: 21px; }
-  .login-form .field input { height: 43px; }
+  .login-form .field input { height: 43px; font-size: 16px; }
   .login-form .btn { height: 45px; }
   .role-picker button { min-height: 42px; }
   .role-benefit small { font-size: 8px; }

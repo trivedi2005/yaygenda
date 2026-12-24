@@ -26,17 +26,12 @@ class RegisterIn(BaseModel):
     email: str = Field(min_length=3, max_length=255)
     password: str = Field(min_length=12, max_length=128)
     role: str = "customer"
-    phone: str = Field(pattern=r"^\+[1-9]\d{7,14}$")
+    phone: str | None = Field(default=None, pattern=r"^\+[1-9]\d{7,14}$")
 
 
 class LoginIn(BaseModel):
     email: str = Field(min_length=3, max_length=255)
     password: str = Field(min_length=1, max_length=128)
-
-
-class RegistrationVerifyIn(BaseModel):
-    email: str = Field(min_length=3, max_length=255)
-    code: str = Field(pattern=r"^\d{4,10}$")
 
 
 class PasswordResetStartIn(BaseModel):
